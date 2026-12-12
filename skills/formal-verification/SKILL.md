@@ -1,13 +1,16 @@
 ---
 name: formal-verification
-description: "Model-check a design with TLA+ and everystate (no Java needed): write a small model of the code, check every reachable state, and report any counterexample in the code's own words. Use for races, retries, timeouts, locks, leases, queues, state machines, distributed protocols, or when asked to \"model-check this\", \"prove this invariant\", or \"can these steps happen in a bad order?\"."
+description: "Model-check a design with TLA+ and everystate (no Java needed): write a small model of the code, check every reachable state, and report any counterexample in the code's own words. Use for races, retries, timeouts, locks, leases, queues, state machines and workflows whose records move through guarded statuses (one client is enough), distributed protocols, or when asked to \"model-check this\", \"prove this invariant\", or \"can these steps happen in a bad order?\"."
 ---
 
 # Formal verification with everystate
 
 A test checks the cases someone thought to write. A model checker checks every order of steps in a
-small model of the design. Use it when the question is "can these events happen in an order that
-breaks a promise?" and the answer depends on interleavings that tests rarely reach.
+small model of the design. Use it when the question is "can these steps happen in an order, or a combination,
+that breaks a promise?" and the answer depends on sequences that tests rarely reach. The steps can
+come from concurrent actors (two workers, a retry racing a lost reply) or from one client calling a
+workflow whose records move through guarded statuses. One client is enough: the bugs are in the
+order and combination of its calls.
 
 It verifies the model, not the code. It does not answer "is this function correct for every input";
 use property-based tests or a verifier that runs on the code for that. To check that the running
@@ -49,7 +52,7 @@ small enough to enumerate; a few million states is fine.
    card is charged at most once", "two workers never hold the same lease". Read the code first and
    take the promise from it; ask the user only what you cannot see.
 2. **Model the steps, not the code.** One variable per piece of state that matters, one action per
-   step that can interleave with others. What the model treats as one step must be one indivisible
+   step that can happen in any order or interleave with others. What the model treats as one step must be one indivisible
    step in the code: a read followed by a write is two actions unless a lock or transaction makes
    it one. Include the failures: lost messages, timeouts, crashes, retries. Use the code's names,
    and put a comment on each action saying which function it stands for.
@@ -57,7 +60,8 @@ small enough to enumerate; a few million states is fine.
    design bugs show up at these sizes.
 4. **State the properties.** A type invariant first, since it catches modelling mistakes. Then the
    promise as an `INVARIANT` ("never bad") or a `PROPERTY` ("eventually good", which needs fairness
-   in `Spec`).
+   in `Spec`). For a workflow, add the liveness property that every record reaches a final status:
+   it finds a record that can get stuck.
 5. **Run it and read the result.** On a violation, retell the trace as a short story in the code's
    words. Then decide: is this a real bug, or did the model allow a step the code cannot take?
    Check against the code before changing either.
