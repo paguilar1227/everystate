@@ -1,5 +1,17 @@
 # everystate
 
+## 0.4.10
+
+### Patch Changes
+
+- 1230035: Faster search where most actions of a state are not enabled (a PlusCal algorithm, whose actions each start with `pc[self] = "lbl"`; message passing, whose actions start with a channel that is not empty and the type of its first message): the conditions an action starts with are tested on the state before the action's compiled plan is run. MCLamportMutex (724,274 states) with one worker: about 6.8 s to 5.6 s (best of 7, old and new in turn; between 17% and 29% over runs on a busy machine), and 24% fewer instructions with maxClock = 4 (4.15 to 3.16 billion); MCbtree 25% fewer instructions, MCBakery 12%. Queue takes 2% more instructions. Results are unchanged.
+- 274a2e2: The step cache no longer takes a test `c \in var` made while `var` held a set as answered for a later state where `var` holds a tuple, a record or a function (nor `BagIn(c, var)` on a bag for a state where `var` holds a set): such a model ended without an error where TLC reports one (exit 75, or 255 for BagIn).
+- 274a2e2: Faster PaxosCommit: the step cache answers whether a message record is in the set of messages sent (of at most 128 records) by finding the record's interned node among the set's elements, where no comparison among them can fail, instead of searching the sorted set by comparing records. PaxosCommit (2 resource managers, 3 acceptors, ballots 0..1) with one worker: 24.2 s to 21.6 s (best of 7, interleaved); 12.5% fewer instructions on a smaller configuration. Sets or records of other kinds, and longer sets, are searched as before, so a comparison TLC refuses is still refused.
+- 1230035: The buffer in which the actions of a state assign its successors is kept from one state to the next and no longer allocated for every state. Queue with one worker takes 2.5% fewer instructions (407.9 to 397.5 million), Philosophers, Commit, MCbtree and MCBakery 1.1% to 1.5% fewer, MCLamportMutex 0.8%. Results are unchanged.
+- d90db1c: With several workers and a CONSTRAINT, a successor that another worker has already found in the same level is dropped before the constraint is asked about it; it used to be interned and looked up at every occurrence. MCLamportMutex (N = 3, maxClock = 6) with four workers: 4.30 s to 3.68 s (best of 7, interleaved), 12.2 s to 10.3 s of CPU time; with maxClock = 4, 10.4% fewer instructions. Queue: 2.3% fewer instructions with four workers. One worker is unchanged.
+- d90db1c: With several workers, a new state whose values a worker has already interned is passed on by their ids: a value is encoded once per worker and not once per state, and a worker that gets its own state back does not decode it. MCLamportMutex (N = 3, maxClock = 4) with four workers: 9% fewer instructions; Queue: 3% fewer. With the change to constraints, MCLamportMutex with maxClock = 6 and four workers takes 3.58 s where it took 4.83 s (best of 7, interleaved, on a busy machine; 9.95 s of CPU time against 13.55 s), and 17% fewer instructions and 14% fewer first-level cache misses with maxClock = 4.
+- 1230035: The tests of the conditions an action starts with now go on from state to state for as long as they find actions disabled; a state whose enabled actions needed no values used to leave the next state without them. With one worker Philosophers takes 16% fewer instructions (2.19 to 1.84 billion), Commit 15% (5.57 to 4.71), MCBakery 6% (15.9 to 15.0; 2.4 s to 2.1 s), MCLamportMutex with maxClock = 4 2.4% (3.14 to 3.07). Results are unchanged.
+
 ## 0.4.9
 
 ### Patch Changes
